@@ -51,6 +51,22 @@ class OrderService {
       throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
     }
   }
+
+  private async recordOrderItem(
+    orderId: ObjectId,
+    input: OrderItemInput[],
+  ): Promise<void> {
+    const promisedList = input.map(async (item: OrderItemInput) => {
+      //@ts-ignore
+      item.orderId = orderId;
+      item.productId = shapeIntoMongooseObjectId(item.productId);
+      await this.orderItemModel.create(item);
+      return "INSERTED";
+    });
+
+    const orderItemsState = await Promise.all(promisedList);
+    console.log("orderItemsState:", orderItemsState);
+  }
 }
 
 export default OrderService;

@@ -1,8 +1,8 @@
 import { ProductCollection } from "../libs/enums/product.enum";
-import Errors, { HttpCode } from "../libs/Errors";
+import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
-import { ExtendedRequest } from "../libs/types/member";
-import { ProductInquiry } from "../libs/types/product";
+import { AdminRequest, ExtendedRequest } from "../libs/types/member";
+import { ProductInput, ProductInquiry } from "../libs/types/product";
 import ProductService from "../models/Product.service";
 
 const productService = new ProductService();
@@ -49,6 +49,57 @@ productController.getProduct = async (req: ExtendedRequest, res: Response) => {
     res.status(HttpCode.OK).json(result);
   } catch (err) {
     console.log("Error, getProduct:", err); //@ts-ignore
+    if (err instanceof Errors)
+      //@ts-ignore
+      res.status(err.code).json(err); //@ts-ignore
+    else res.status(Errors.standart.code).json(Errors.standart);
+  }
+};
+
+/** SSR */
+
+productController.createNewProduct = async (
+  req: AdminRequest,
+  res: Response,
+) => {
+  try {
+    console.log("createNewProduct");
+    console.log("req.files:", req.files);
+
+    if (!req.files?.length)
+      // kamida 1ta image yuklash majbur
+      throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATE_FAILED);
+
+    const data: ProductInput = req.body;
+    data.productImages = req.files.map(
+      (file) => `/uploads/products/${file.filename}`,
+    );
+
+    await productService.createNewProduct(data);
+
+    // @ts-ignore
+    res.send(
+      `<script> alert("Successful creation!"); window.location.replace('/admin/product/all') </script>`,
+    );
+  } catch (err) {
+    console.log("Error, createNewProduct:", err);
+    const message =
+      err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG; // @ts-ignore
+    res.send(
+      `<script> alert("${message}"); window.location.replace('/admin/product/all') </script>`,
+    );
+  }
+};
+
+productController.getAllProducts = async (req: Request, res: Response) => {
+  try {
+    console.log("getAllProducts");
+    const data = await productService.getAllProducts();
+    console.log("data:", data); //@ts-ignore
+
+    res.render("products", { products: data });
+  } catch (err) {
+    console.log("Error, getAllProducts:", err); //@ts-ignore
     if (err instanceof Errors)
       //@ts-ignore
       res.status(err.code).json(err); //@ts-ignore

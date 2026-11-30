@@ -1,6 +1,7 @@
 import express from "express";
 import adminController from "./controller/admin.controller";
 import makeUploader from "./libs/utils/uploader";
+import productController from "./controller/product.controller";
 const routerAdmin = express.Router();
 
 /** ADMIN */
@@ -17,6 +18,21 @@ routerAdmin
   .post("/login", adminController.processLogin);
 
 routerAdmin.get("/logout", adminController.logout);
+
 routerAdmin.get("/check-me", adminController.checkAuthSession);
+
+/** PRODUCT */
+routerAdmin.post(
+  "/product/create",
+  adminController.verifyRestaurant, // AUTHERIZATION M_W
+  makeUploader("products").array("productImages", 5), // UPLOADER M-W
+  productController.createNewProduct,
+);
+
+routerAdmin.get(
+  "/product/all",
+  adminController.verifyRestaurant, // AUTHERIZATION M-W
+  productController.getAllProducts,
+);
 
 export default routerAdmin;

@@ -4,7 +4,7 @@ import { ProductStatus } from "../libs/enums/product.enum";
 import { ViewGroup } from "../libs/enums/view.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
-import { Product, ProductInquiry } from "../libs/types/product";
+import { Product, ProductInput, ProductInquiry } from "../libs/types/product";
 import { ViewInput } from "../libs/types/view";
 import ProductModel from "../schema/Product.model";
 import ViewService from "./View.Service";
@@ -85,6 +85,25 @@ class ProductService {
     }
 
     return result as Product;
+  }
+
+  /** SSR */
+
+  public async getAllProducts(): Promise<Product[]> {
+    const result = await this.productModel.find().exec();
+    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+    return result as Product[];
+  }
+
+  public async createNewProduct(input: ProductInput): Promise<Product> {
+    try {
+      return (await this.productModel.create(input)) as Product;
+      // return result;
+    } catch (err) {
+      console.error("Error, model: createNewProduct:", err);
+      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+    }
   }
 }
 
