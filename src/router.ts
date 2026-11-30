@@ -2,6 +2,7 @@ import express from "express";
 import memberController from "./controller/member.controller";
 import uploader from "./libs/utils/uploader";
 import productController from "./controller/product.controller";
+import orderController from "./controller/order.controller";
 const router = express.Router();
 
 /** MEMBER */
@@ -38,5 +39,12 @@ router
     memberController.retrievAuth,
     productController.getProduct,
   );
+
+/** ORDER */
+router.post(
+  "/order/create",
+  memberController.verifyAuth,
+  orderController.createOrder,
+);
 
 export default router;
