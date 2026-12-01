@@ -107,4 +107,20 @@ productController.getAllProducts = async (req: Request, res: Response) => {
   }
 };
 
+productController.updateChosenProduct = async (req: Request, res: Response) => {
+  try {
+    console.log("updateChosenProduct"); // @ts-ignore
+    const id = req.params.id; // @ts-ignore
+    const result = await productService.updateChosenProduct(id, req.body); // @ts-ignore
+
+    res.status(HttpCode.OK).json({ data: result });
+  } catch (err) {
+    console.log("Error, updateChosenProduct:", err); // @ts-ignore
+    if (err instanceof Errors)
+      // @ts-ignore
+      res.status(err.code).json(err); // @ts-ignore
+    else res.status(Errors.standart.code).json(Errors.standart);
+  }
+};
+
 export default productController;

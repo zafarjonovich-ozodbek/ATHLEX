@@ -35,4 +35,11 @@ routerAdmin.get(
   productController.getAllProducts,
 );
 
+routerAdmin.post(
+  "/product/:id",
+  adminController.verifyRestaurant,
+  productController.updateChosenProduct,
+);
+
+/** USER */
 export default routerAdmin;
