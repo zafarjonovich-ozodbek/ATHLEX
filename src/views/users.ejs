@@ -1,93 +1,118 @@
-<%- include('../partials/sidebar') %>
+<%- include('./includes/header', { pageTitle: 'Members', pageCss: 'users' }) %>
+<header class="admin-navbar">
+  <a class="sidebar-brand" href="/admin">ATHLEX</a>
+  <nav class="admin-nav-links" aria-label="Admin navigation">
+    <a class="nav-link" href="/admin">Home</a>
+    <a class="nav-link is-active" href="/admin/user/all">Members</a>
+    <a class="nav-link" href="/admin/product/all">Products</a>
+    <a class="nav-link" href="/admin/logout">Logout</a>
+  </nav>
+</header>
 
 <main class="main-content">
-
-    <%- include('../partials/header', { pageTitle: 'Members' }) %>
-
     <section class="page-content">
 
         <div class="page-heading">
             <div>
-                <h2>Gym Members</h2>
-                <p>Manage your gym members and their information.</p>
+                <h2>Members</h2>
+                <p>Manage your members and their information.</p>
             </div>
 
-            <button class="primary-button">
-                <i class="fa-solid fa-plus"></i>
-                Add Member
-            </button>
         </div>
 
         <div class="stats-grid">
             <div class="stat-card">
                 <span>Total Members</span>
-                <h2>1,248</h2>
+                <h2 id="total-members"><%= memberStats.total.toLocaleString() %></h2>
             </div>
 
             <div class="stat-card">
                 <span>Active Members</span>
-                <h2>986</h2>
+                <h2 id="active-members"><%= memberStats.active.toLocaleString() %></h2>
             </div>
 
             <div class="stat-card">
                 <span>Expired Members</span>
-                <h2>262</h2>
+                <h2 id="expired-members"><%= memberStats.expired.toLocaleString() %></h2>
             </div>
         </div>
 
-        <div class="filter-bar">
-            <input type="search" placeholder="Search members...">
-
-            <select>
-                <option value="">All Status</option>
-                <option>Active</option>
-                <option>Expired</option>
-            </select>
-        </div>
-
-        <div class="table-container">
+        <div class="table-container" id="member-list">
             <table>
                 <thead>
                     <tr>
-                        <th>Member</th>
-                        <th>Email</th>
+                        <th>No.</th>
+                        <th>Name</th>
                         <th>Phone</th>
-                        <th>Membership</th>
-                        <th>Expiration</th>
                         <th>Status</th>
-                        <th>Actions</th>
                     </tr>
                 </thead>
 
                 <tbody>
+                    <% users.forEach((user, index) => { %>
                     <tr>
-                        <td>John Smith</td>
-                        <td>john@example.com</td>
-                        <td>010-1234-5678</td>
-                        <td>Monthly</td>
-                        <td>2026-12-20</td>
-                        <td><span class="status active">Active</span></td>
+                        <td><%= index + 1 %></td>
+                        <td><%= user.memberNick %></td>
+                        <td><%= user.memberPhone %></td>
                         <td>
-                            <button class="icon-button"><i class="fa-solid fa-eye"></i></button>
-                            <button class="icon-button"><i class="fa-solid fa-pen"></i></button>
+                            <select
+                                class="member-status-select"
+                                aria-label="Status for <%= user.memberNick %>"
+                                data-member-id="<%= user._id %>"
+                                data-current-status="<%= user.memberStatus === 'ACTIVE' ? 'ACTIVE' : 'BLOCK' %>"
+                                onchange="saveMemberStatus(this)"
+                            >
+                                <option value="ACTIVE" <%= user.memberStatus === 'ACTIVE' ? 'selected' : '' %>>ACTIVE</option>
+                                <option value="BLOCK" <%= user.memberStatus !== 'ACTIVE' ? 'selected' : '' %>>BLOCK</option>
+                            </select>
                         </td>
                     </tr>
-
-                    <tr>
-                        <td>David Lee</td>
-                        <td>david@example.com</td>
-                        <td>010-2345-6789</td>
-                        <td>3 Months</td>
-                        <td>2026-10-15</td>
-                        <td><span class="status expired">Expired</span></td>
-                        <td>
-                            <button class="icon-button"><i class="fa-solid fa-eye"></i></button>
-                            <button class="icon-button"><i class="fa-solid fa-pen"></i></button>
-                        </td>
-                    </tr>
+                    <% }) %>
                 </tbody>
             </table>
         </div>
 
     </section>
 </main>
+
+<script>
+    async function saveMemberStatus(select) {
+        const previousStatus = select.dataset.currentStatus;
+        const nextStatus = select.value;
+        if (nextStatus === previousStatus) return;
+
+        select.disabled = true;
+        try {
+            const response = await fetch('/admin/user/edit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    _id: select.dataset.memberId,
+                    memberStatus: nextStatus
+                })
+            });
+            if (!response.ok) throw new Error('Status update failed');
+
+            const result = await response.json();
+            const savedStatus = result.data.memberStatus;
+            if (savedStatus !== 'ACTIVE' && savedStatus !== 'BLOCK') {
+                throw new Error('Unexpected member status');
+            }
+            if (savedStatus !== previousStatus) {
+                const activeDelta = savedStatus === 'ACTIVE' ? 1 : -1;
+                document.getElementById('active-members').textContent =
+                    (Number(document.getElementById('active-members').textContent.replaceAll(',', '')) + activeDelta).toLocaleString();
+                document.getElementById('expired-members').textContent =
+                    (Number(document.getElementById('expired-members').textContent.replaceAll(',', '')) - activeDelta).toLocaleString();
+            }
+            select.dataset.currentStatus = savedStatus;
+            select.value = savedStatus === 'ACTIVE' ? 'ACTIVE' : 'BLOCK';
+        } catch (error) {
+            select.value = previousStatus;
+            alert('Could not update the member status. Please try again.');
+        } finally {
+            select.disabled = false;
+        }
+    }
+</script>
+<%- include('./includes/footer') %>

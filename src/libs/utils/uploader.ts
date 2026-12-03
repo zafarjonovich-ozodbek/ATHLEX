@@ -22,10 +22,22 @@ function getTargetImageStorage(address: any) {
   });
 }
 
+type UploaderOptions = {
+  imagesOnly?: boolean;
+};
+
 // makeUploader: function > create "multer obj"
-const makeUploader = (address: string) => {
+const makeUploader = (address: string, options: UploaderOptions = {}) => {
   const storage = getTargetImageStorage(address);
-  return multer({ storage: storage }); // qayerga file yuklab berishini korsatyapmiz(tepadagi storage)
+  return multer({
+    storage,
+    fileFilter: options.imagesOnly
+      ? (_req, file, callback) => {
+          if (file.mimetype.startsWith("image/")) callback(null, true);
+          else callback(new Error("Only image files can be uploaded."));
+        }
+      : undefined,
+  }); // qayerga file yuklab berishini korsatyapmiz(tepadagi storage)
 };
 
 export default makeUploader;

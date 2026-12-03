@@ -10,6 +10,7 @@ import cookieParser from "cookie-parser"; // "req.cookie" larni oqaolish uchun(T
 import session from "express-session";
 import ConnectMongoDB from "connect-mongodb-session";
 import router from "./router";
+import { T } from "./libs/types/common";
 
 const MongoDBStore = ConnectMongoDB(session);
 const store = new MongoDBStore({
@@ -48,8 +49,8 @@ app.use(
   }),
 );
 app.use(function (req, res, next) {
-  //   const sessionInstance = req.session as T;
-  //   res.locals.member = sessionInstance.member;
+  const sessionInstance = req.session as T;
+  res.locals.member = sessionInstance.member;
   next();
 });
 

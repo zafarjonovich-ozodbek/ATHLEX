@@ -3,9 +3,14 @@ import adminController from "./controller/admin.controller";
 import makeUploader from "./libs/utils/uploader";
 import productController from "./controller/product.controller";
 const routerAdmin = express.Router();
+const uploadProductImages = makeUploader("products", { imagesOnly: true }).array(
+  "productImages",
+  5,
+);
 
 /** ADMIN */
 routerAdmin.get("/", adminController.goHome);
+routerAdmin.get("/product/new", adminController.verifyRestaurant, (_req, res) => res.render("product-create", { pageTitle: "Add Product" }));
 
 routerAdmin.get("/signup", adminController.getSignup).post(
   "/signup",
@@ -25,7 +30,24 @@ routerAdmin.get("/check-me", adminController.checkAuthSession);
 routerAdmin.post(
   "/product/create",
   adminController.verifyRestaurant, // AUTHERIZATION M_W
-  makeUploader("products").array("productImages", 5), // UPLOADER M-W
+  (req, res, next) => {
+    uploadProductImages(req, res, (error) => {
+      if (!error) return next();
+
+      const uploadIssue = error as Error & { code?: string };
+      const uploadError =
+        uploadIssue.code === "LIMIT_UNEXPECTED_FILE"
+          ? "You can upload a maximum of 5 images."
+          : uploadIssue.message === "Only image files can be uploaded."
+            ? uploadIssue.message
+            : "The images could not be uploaded. Please try again.";
+
+      return res.status(400).render("product-create", {
+        pageTitle: "Add Product",
+        uploadError,
+      });
+    });
+  },
   productController.createNewProduct,
 );
 

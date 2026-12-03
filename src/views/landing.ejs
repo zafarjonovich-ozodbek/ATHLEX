@@ -1,0 +1,24 @@
+<%- include('./includes/header', { bodyClass: 'landing-page', pageTitle: 'ATHLEX Fitness Club', pageCss: 'landing' }) %>
+
+<header class="landing-nav">
+  <a class="landing-brand" href="/" aria-label="ATHLEX home">ATHLEX<span>FITNESS CLUB</span></a>
+
+  <nav class="landing-links" aria-label="Main navigation">
+    <a class="nav-pill is-active" href="/">Home</a>
+    <a class="nav-pill" href="/admin/signup">Signup</a>
+    <a class="nav-pill" href="/admin/login">Login</a>
+  </nav>
+
+  <div class="landing-contact">
+    <span class="contact-label">FIND YOUR EDGE</span>
+    <span class="contact-location">SEOUL, SOUTH KOREA</span>
+  </div>
+</header>
+
+<main class="landing-hero">
+  <div class="hero-visual" aria-hidden="true">
+    <img src="/img/home-page.jpg" alt="">
+  </div>
+</main>
+
+<%- include('./includes/footer') %>

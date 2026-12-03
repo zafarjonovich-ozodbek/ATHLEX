@@ -2,16 +2,17 @@ import { NextFunction, Request, Response } from "express";
 import { T } from "../libs/types/common";
 import { AdminRequest, LoginInput, MemberInput } from "../libs/types/member";
 import Errors, { HttpCode, Message } from "../libs/Errors";
-import { MemberType } from "../libs/enums/member.enum";
+import { MemberStatus, MemberType } from "../libs/enums/member.enum";
 import MemberService from "../models/Member.Service";
 
 const memberService = new MemberService();
 
 const adminController: T = {};
-adminController.goHome = (req: Request, res: Response) => {
+adminController.goHome = (req: AdminRequest, res: Response) => {
   try {
     console.log("goHome");
-    res.render("home");
+    const member = req.session?.member?.memberType === MemberType.ADMIN;
+    res.render("home", { member });
   } catch (err) {
     console.log("Error, goHome:", err);
     res.redirect("/admin");
@@ -104,7 +105,21 @@ adminController.getUsers = async (req: Request, res: Response) => {
     const result = await memberService.getUsers();
     console.log("USERS:", result);
 
-    res.render("users", { users: result });
+    const users = result.filter(
+      (user) => user.memberStatus !== MemberStatus.DELETE,
+    );
+    const activeMembers = users.filter(
+      (user) => user.memberStatus === MemberStatus.ACTIVE,
+    ).length;
+
+    res.render("users", {
+      users,
+      memberStats: {
+        total: users.length,
+        active: activeMembers,
+        expired: users.length - activeMembers,
+      },
+    });
   } catch (err) {
     console.log("Error getUsers", err);
     res.redirect("/admin/login");

@@ -1,3 +1,4 @@
+import { Response as ExpressResponse } from "express";
 import { ProductCollection } from "../libs/enums/product.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
@@ -60,15 +61,18 @@ productController.getProduct = async (req: ExtendedRequest, res: Response) => {
 
 productController.createNewProduct = async (
   req: AdminRequest,
-  res: Response,
+  res: ExpressResponse,
 ) => {
   try {
     console.log("createNewProduct");
     console.log("req.files:", req.files);
 
-    if (!req.files?.length)
-      // kamida 1ta image yuklash majbur
-      throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.CREATE_FAILED);
+    if (!req.files?.length) {
+      return res.status(HttpCode.BAD_REQUEST).render("product-create", {
+        pageTitle: "Add Product",
+        uploadError: "Select at least one image before creating the product.",
+      });
+    }
 
     const data: ProductInput = req.body;
     data.productImages = req.files.map(

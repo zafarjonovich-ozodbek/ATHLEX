@@ -1,9 +1,15 @@
-<%- include('../partials/sidebar') %>
+<%- include('./includes/header', { pageTitle: 'Products', pageCss: 'products' }) %>
+<header class="admin-navbar">
+  <a class="sidebar-brand" href="/admin">ATHLEX</a>
+  <nav class="admin-nav-links" aria-label="Admin navigation">
+    <a class="nav-link" href="/admin">Home</a>
+    <a class="nav-link" href="/admin/user/all">Members</a>
+    <a class="nav-link is-active" href="/admin/product/all">Products</a>
+    <a class="nav-link" href="/admin/logout">Logout</a>
+  </nav>
+</header>
 
 <main class="main-content">
-
-    <%- include('../partials/header', { pageTitle: 'Products' }) %>
-
     <section class="page-content">
 
         <div class="page-heading">
@@ -12,90 +18,94 @@
                 <p>Manage your fitness products and inventory.</p>
             </div>
 
-            <button class="primary-button">
+            <a class="primary-button" href="/admin/product/new">
                 <i class="fa-solid fa-plus"></i>
                 Add Product
-            </button>
-        </div>
-
-        <div class="filter-bar">
-            <input type="search" placeholder="Search products...">
-
-            <select name="category">
-                <option value="">All Categories</option>
-                <option>Clothing</option>
-                <option>Supplements</option>
-                <option>Accessories</option>
-            </select>
+            </a>
         </div>
 
         <div class="table-container">
             <table>
                 <thead>
                     <tr>
-                        <th>Product</th>
+                        <th>T/R</th>
+                        <th>Product Name</th>
                         <th>Category</th>
-                        <th>Price</th>
-                        <th>Stock</th>
-                        <th>Status</th>
-                        <th>Actions</th>
+                        <th>Size / Weight</th>
+                        <th>Product Price</th>
+                        <th>Product Left Count</th>
+                        <th>Product Status</th>
                     </tr>
                 </thead>
 
                 <tbody>
+                    <% products.forEach((product, index) => { %>
                     <tr>
+                        <td><%= index + 1 %></td>
                         <td>
                             <div class="product-info">
-                                <img src="/images/tshirt.jpg" alt="T-shirt">
-                                <span>ATHLEX Training T-Shirt</span>
+                                <div class="product-thumbnails">
+                                    <% (product.productImages || []).forEach((image, imageIndex) => { %>
+                                    <img src="<%= image %>" alt="<%= product.productName %> image <%= imageIndex + 1 %>">
+                                    <% }) %>
+                                </div>
+                                <span><%= product.productName %></span>
                             </div>
                         </td>
-                        <td>Clothing</td>
-                        <td>$35.00</td>
-                        <td>45</td>
-                        <td><span class="status active">Available</span></td>
+                        <td><%= ({ CLOTHES: 'Clothing', SUPPLEMENT: 'Supplement', EQUIPMENT: 'Equipment', OTHER: 'Other' })[product.productCollection] || product.productCollection %></td>
+                        <td><%= product.productSize %></td>
+                        <td>$<%= Number(product.productPrice).toFixed(2) %></td>
+                        <td><%= product.productLeftCount %></td>
                         <td>
-                            <button class="icon-button"><i class="fa-solid fa-pen"></i></button>
-                            <button class="icon-button"><i class="fa-solid fa-trash"></i></button>
+                            <select
+                                class="product-status-select"
+                                aria-label="Status for <%= product.productName %>"
+                                data-product-id="<%= product._id %>"
+                                data-current-status="<%= product.productStatus %>"
+                                onchange="saveProductStatus(this)"
+                            >
+                                <option value="PAUSE" <%= product.productStatus === 'PAUSE' ? 'selected' : '' %>>PAUSE</option>
+                                <option value="PROCESS" <%= product.productStatus === 'PROCESS' ? 'selected' : '' %>>PROCESS</option>
+                                <option value="DELETE" <%= product.productStatus === 'DELETE' ? 'selected' : '' %>>DELETE</option>
+                            </select>
                         </td>
                     </tr>
-
-                    <tr>
-                        <td>
-                            <div class="product-info">
-                                <img src="/images/shaker.jpg" alt="Shaker">
-                                <span>ATHLEX Shaker</span>
-                            </div>
-                        </td>
-                        <td>Accessories</td>
-                        <td>$15.00</td>
-                        <td>28</td>
-                        <td><span class="status active">Available</span></td>
-                        <td>
-                            <button class="icon-button"><i class="fa-solid fa-pen"></i></button>
-                            <button class="icon-button"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-
-                    <tr>
-                        <td>
-                            <div class="product-info">
-                                <img src="/images/protein.jpg" alt="Protein">
-                                <span>Whey Protein</span>
-                            </div>
-                        </td>
-                        <td>Supplements</td>
-                        <td>$65.00</td>
-                        <td>0</td>
-                        <td><span class="status expired">Out of Stock</span></td>
-                        <td>
-                            <button class="icon-button"><i class="fa-solid fa-pen"></i></button>
-                            <button class="icon-button"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
+                    <% }) %>
                 </tbody>
             </table>
         </div>
 
     </section>
 </main>
+<script>
+    async function saveProductStatus(select) {
+        const previousStatus = select.dataset.currentStatus;
+        const nextStatus = select.value;
+        if (nextStatus === previousStatus) return;
+
+        select.disabled = true;
+        try {
+            const response = await fetch(`/admin/product/${select.dataset.productId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ productStatus: nextStatus })
+            });
+            if (!response.ok) throw new Error('Product status update failed');
+
+            const result = await response.json();
+            const savedStatus = result.data.productStatus;
+            if (!['PAUSE', 'PROCESS', 'DELETE'].includes(savedStatus)) {
+                throw new Error('Unexpected product status');
+            }
+
+            select.dataset.currentStatus = savedStatus;
+            select.value = savedStatus;
+        } catch (error) {
+            select.value = previousStatus;
+            alert('Could not update the product status. Please try again.');
+        } finally {
+            select.disabled = false;
+        }
+    }
+</script>
+<%- include('./includes/footer') %>

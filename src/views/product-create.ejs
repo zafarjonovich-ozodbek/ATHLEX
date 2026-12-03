@@ -1,0 +1,122 @@
+<%- include('./includes/header', { pageTitle: 'Add product', pageCss: 'product-create' }) %>
+<header class="admin-navbar">
+  <a class="sidebar-brand" href="/admin">ATHLEX</a>
+  <nav class="admin-nav-links" aria-label="Admin navigation">
+    <a class="nav-link is-active" href="/admin">Home</a>
+    <a class="nav-link" href="/admin/user/all">Members</a>
+    <a class="nav-link" href="/admin/product/all">Products</a>
+    <a class="nav-link" href="/admin/logout">Logout</a>
+  </nav>
+</header>
+<main class="main-content">
+  <section class="page-content">
+    <div class="page-heading product-create-heading"><div><span class="eyebrow">INVENTORY</span><h2>Add new product</h2><p>Add an item to the Athlex store.</p></div><a class="quiet-link" href="/admin/product/all">← Back to products</a></div>
+    <form class="product-form panel" action="/admin/product/create" method="POST" enctype="multipart/form-data">
+      <% if (typeof uploadError !== 'undefined' && uploadError) { %>
+        <p class="product-image-error" role="alert"><%= uploadError %></p>
+      <% } %>
+      <div class="form-grid">
+        <label class="form-group wide">Product name<input name="productName" required placeholder="e.g. Athlex training tee"></label>
+        <label class="form-group">Collection<select name="productCollection" required><option value="CLOTHES">Clothing</option><option value="SUPPLEMENT">Supplement</option><option value="EQUIPMENT">Equipment</option><option value="OTHER">Other</option></select></label>
+        <label class="form-group">Size<select name="productSize"><option value="SMALL">Small</option><option value="NORMAL" selected>Regular</option><option value="LARGE">Large</option></select></label>
+        <label class="form-group">Price<input type="number" name="productPrice" min="0" step="0.01" required placeholder="0.00"></label>
+        <label class="form-group">Stock quantity<input type="number" name="productLeftCount" min="0" required placeholder="0"></label>
+        <label class="form-group wide">Description<textarea name="productDesc" rows="4" placeholder="Product details"></textarea></label>
+        <label class="form-group wide product-image-upload">Product images
+          <input id="product-images" type="file" name="productImages" accept="image/*" multiple required>
+          <small>Select 1–5 images. <span id="product-image-count" aria-live="polite">0/5</span></small>
+        </label>
+      </div>
+      <p id="product-image-error" class="product-image-error" role="alert" aria-live="polite"></p>
+      <div id="product-image-previews" class="product-image-preview-grid" aria-label="Selected product image previews"></div>
+      <div class="form-actions"><a class="secondary-button" href="/admin/product/all">Cancel</a><button class="primary-button" type="submit">Create product <i class="fa-solid fa-arrow-right"></i></button></div>
+    </form>
+  </section>
+</main>
+<script>
+  (() => {
+    const input = document.getElementById('product-images');
+    const count = document.getElementById('product-image-count');
+    const error = document.getElementById('product-image-error');
+    const previews = document.getElementById('product-image-previews');
+    const form = input.closest('form');
+    const maxImages = 5;
+    let selectedFiles = [];
+    let previewUrls = [];
+
+    const fileKey = (file) => `${file.name}:${file.size}:${file.lastModified}`;
+
+    function syncInputFiles() {
+      const transfer = new DataTransfer();
+      selectedFiles.forEach((file) => transfer.items.add(file));
+      input.files = transfer.files;
+    }
+
+    function renderPreviews() {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      previewUrls = [];
+      previews.replaceChildren();
+      count.textContent = `${selectedFiles.length}/${maxImages}`;
+
+      selectedFiles.forEach((file, index) => {
+        const card = document.createElement('div');
+        card.className = 'product-image-preview';
+
+        const image = document.createElement('img');
+        const url = URL.createObjectURL(file);
+        previewUrls.push(url);
+        image.src = url;
+        image.alt = `Selected product image ${index + 1}`;
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'product-image-remove';
+        remove.setAttribute('aria-label', `Remove image ${index + 1}`);
+        remove.textContent = '×';
+        remove.addEventListener('click', () => {
+          selectedFiles.splice(index, 1);
+          syncInputFiles();
+          error.textContent = '';
+          renderPreviews();
+        });
+
+        card.append(image, remove);
+        previews.append(card);
+      });
+    }
+
+    input.addEventListener('change', () => {
+      const incomingFiles = Array.from(input.files);
+      const invalidFiles = incomingFiles.filter((file) => !file.type.startsWith('image/'));
+      const existingKeys = new Set(selectedFiles.map(fileKey));
+      const validNewFiles = incomingFiles.filter((file) =>
+        file.type.startsWith('image/') && !existingKeys.has(fileKey(file))
+      );
+      const availableSlots = maxImages - selectedFiles.length;
+      const acceptedFiles = validNewFiles.slice(0, availableSlots);
+
+      selectedFiles.push(...acceptedFiles);
+      syncInputFiles();
+
+      if (invalidFiles.length) {
+        error.textContent = 'Only image files can be uploaded.';
+      } else if (validNewFiles.length > availableSlots) {
+        error.textContent = 'You can select a maximum of 5 images.';
+      } else {
+        error.textContent = '';
+      }
+
+      renderPreviews();
+    });
+
+    form.addEventListener('submit', (event) => {
+      syncInputFiles();
+      if (selectedFiles.length === 0) {
+        event.preventDefault();
+        error.textContent = 'Select at least one image before creating the product.';
+        input.focus();
+      }
+    });
+  })();
+</script>
+<%- include('./includes/footer') %>

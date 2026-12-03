@@ -5,6 +5,8 @@ import productController from "./controller/product.controller";
 import orderController from "./controller/order.controller";
 const router = express.Router();
 
+router.get("/", (_req, res) => res.render("landing"));
+
 /** MEMBER */
 router.get("/member/admin", memberController.getAdmin);
 
