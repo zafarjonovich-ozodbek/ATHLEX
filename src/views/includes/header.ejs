@@ -17,6 +17,10 @@
       <link rel="stylesheet" href="/css/admin-navbar.css?v=centered-nav">
     <% } %>
   <% } %>
+  <% if (['users', 'products', 'product-create'].includes(pageCss)) { %>
+    <link rel="stylesheet" href="/css/admin-dropdown.css">
+    <script defer src="/js/admin-dropdown.js"></script>
+  <% } %>
   <% if (pageCss !== 'login') { %>
     <link rel="stylesheet" href="/css/<%= pageCss %>.css<%= pageCss === 'landing' ? '' : pageCss === 'home' ? '?v=hero-auth-size' : '?v=product-stats' %>">
   <% } %>
