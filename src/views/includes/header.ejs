@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <% if (pageCss !== 'landing') { %>
-    <link rel="stylesheet" href="/css/admin-theme.css?v=text-contrast">
+    <link rel="stylesheet" href="/css/admin-theme.css?v=product-stats">
     <% if (pageCss === 'login' || pageCss === 'signup') { %>
       <link rel="stylesheet" href="/css/login.css?v=text-contrast">
     <% } else { %>
@@ -18,7 +18,7 @@
     <% } %>
   <% } %>
   <% if (pageCss !== 'login') { %>
-    <link rel="stylesheet" href="/css/<%= pageCss %>.css<%= pageCss === 'landing' ? '' : '?v=product-gender' %>">
+    <link rel="stylesheet" href="/css/<%= pageCss %>.css<%= pageCss === 'landing' ? '' : '?v=product-stats' %>">
   <% } %>
 </head>
 <body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : 'admin-page' %>">

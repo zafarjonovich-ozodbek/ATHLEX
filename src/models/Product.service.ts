@@ -102,6 +102,20 @@ class ProductService {
     return result as Product[];
   }
 
+  public async getProductStats() {
+    const counts = await this.productModel.aggregate<{
+      _id: ProductStatus;
+      count: number;
+    }>([
+      { $match: { productStatus: { $in: [ProductStatus.PROCESS, ProductStatus.PAUSE] } } },
+      { $group: { _id: "$productStatus", count: { $sum: 1 } } },
+    ]).exec();
+
+    const active = counts.find(({ _id }) => _id === ProductStatus.PROCESS)?.count ?? 0;
+    const inactive = counts.find(({ _id }) => _id === ProductStatus.PAUSE)?.count ?? 0;
+    return { total: active + inactive, active, inactive };
+  }
+
   public async createNewProduct(input: ProductInput): Promise<Product> {
     if (!isProductMeasurementValid(input.productCollection, input.productSize)) {
       throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_SIZE);

@@ -16,6 +16,21 @@
             </a>
         </div>
 
+        <div class="stats-grid" aria-live="polite">
+            <div class="stat-card">
+                <span>Total Products</span>
+                <h2 id="total-products"><%= productStats.total.toLocaleString() %></h2>
+            </div>
+            <div class="stat-card">
+                <span>Active Products</span>
+                <h2 id="active-products"><%= productStats.active.toLocaleString() %></h2>
+            </div>
+            <div class="stat-card">
+                <span>Inactive Products</span>
+                <h2 id="inactive-products"><%= productStats.inactive.toLocaleString() %></h2>
+            </div>
+        </div>
+
         <div class="table-container">
             <table>
                 <thead>
@@ -89,6 +104,27 @@
     </section>
 </main>
 <script>
+    let statsRequestId = 0;
+
+    async function refreshProductStats() {
+        const requestId = ++statsRequestId;
+        try {
+            const response = await fetch('/admin/product/all', {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            });
+            if (!response.ok) throw new Error('Product stats refresh failed');
+            const { productStats } = await response.json();
+            if (requestId !== statsRequestId) return;
+
+            document.getElementById('total-products').textContent = productStats.total.toLocaleString();
+            document.getElementById('active-products').textContent = productStats.active.toLocaleString();
+            document.getElementById('inactive-products').textContent = productStats.inactive.toLocaleString();
+        } catch (error) {
+            if (requestId === statsRequestId) window.location.reload();
+        }
+    }
+
     async function saveProductField(select, field) {
         const previousValue = select.dataset.currentValue;
         const nextValue = select.value;
@@ -111,6 +147,7 @@
 
             select.dataset.currentValue = savedValue;
             select.value = savedValue;
+            if (field === 'productStatus') void refreshProductStats();
         } catch (error) {
             select.value = previousValue;
             alert('Could not update the product. Please try again.');

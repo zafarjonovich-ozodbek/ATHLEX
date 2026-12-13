@@ -94,18 +94,22 @@ productController.createNewProduct = async (
   }
 };
 
-productController.getAllProducts = async (req: Request, res: Response) => {
+productController.getAllProducts = async (req: ExpressRequest, res: ExpressResponse) => {
   try {
-    console.log("getAllProducts");
-    const data = await productService.getAllProducts();
-    console.log("data:", data); //@ts-ignore
+    res.vary("Accept");
+    if (req.get("Accept") === "application/json") {
+      res.set("Cache-Control", "no-store");
+      return res.json({ productStats: await productService.getProductStats() });
+    }
 
-    res.render("products", { products: data });
+    const [products, productStats] = await Promise.all([
+      productService.getAllProducts(),
+      productService.getProductStats(),
+    ]);
+    res.render("products", { products, productStats });
   } catch (err) {
-    console.log("Error, getAllProducts:", err); //@ts-ignore
-    if (err instanceof Errors)
-      //@ts-ignore
-      res.status(err.code).json(err); //@ts-ignore
+    console.log("Error, getAllProducts:", err);
+    if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standart.code).json(Errors.standart);
   }
 };
