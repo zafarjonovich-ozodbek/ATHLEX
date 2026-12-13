@@ -3,22 +3,14 @@
     ATHLEX<% if (showHomeDetails) { %><span>FITNESS CLUB</span><% } %>
   </a>
 
-  <nav class="admin-nav-links" aria-label="Admin navigation">
-    <a class="nav-link<%= activeAdminNav === 'home' ? ' is-active' : '' %>" href="/admin"<% if (activeAdminNav === 'home') { %> aria-current="page"<% } %>>Home</a>
-    <% if (showAdminLinks) { %>
+  <% if (showAdminLinks) { %>
+    <nav class="admin-nav-links" aria-label="Admin navigation">
+      <a class="nav-link<%= activeAdminNav === 'home' ? ' is-active' : '' %>" href="/admin"<% if (activeAdminNav === 'home') { %> aria-current="page"<% } %>>Home</a>
       <a class="nav-link<%= activeAdminNav === 'user' ? ' is-active' : '' %>" href="/admin/user/all"<% if (activeAdminNav === 'user') { %> aria-current="true"<% } %>>Members</a>
       <a class="nav-link<%= activeAdminNav === 'product' ? ' is-active' : '' %>" href="/admin/product/all"<% if (activeAdminNav === 'product') { %> aria-current="true"<% } %>>Products</a>
-      <a class="nav-link" href="/admin/logout" data-admin-logout>Logout</a>
-    <% } else { %>
-      <a class="nav-link" href="/admin/signup">Signup</a>
-      <a class="nav-link" href="/admin/login">Login</a>
-    <% } %>
-  </nav>
-
-  <% if (showHomeDetails) { %>
-    <div class="admin-nav-contact">
-      <span>FIND YOUR EDGE</span>
-      <span>SEOUL, SOUTH KOREA</span>
-    </div>
+    </nav>
+    <a class="nav-link admin-nav-logout" href="/admin/logout" data-admin-logout>
+      Logout <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+    </a>
   <% } %>
 </header>

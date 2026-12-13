@@ -1,5 +1,5 @@
 <%- include('./includes/header', {
-  bodyClass: 'landing-page admin-home',
+  bodyClass: member ? 'landing-page admin-home' : 'landing-page admin-home admin-home-guest',
   pageTitle: 'ATHLEX Fitness Club',
   pageCss: 'home'
 }) %>
@@ -10,6 +10,14 @@
   <div class="hero-visual" aria-hidden="true">
     <img src="/img/home-page.png" alt="">
   </div>
+  <% if (!member) { %>
+    <div class="hero-auth-actions">
+      <a class="hero-auth-link hero-login-link" href="/admin/login">
+        Login <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </a>
+      <a class="hero-auth-link hero-signup-link" href="/admin/signup">Sign Up</a>
+    </div>
+  <% } %>
 </main>
 
 <%- include('./includes/footer', { adminLogout: true }) %>

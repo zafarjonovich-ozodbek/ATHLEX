@@ -34,7 +34,45 @@
 
 * { box-sizing: border-box; }
 
-html { min-height: 100%; background: var(--admin-page-background); }
+html {
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  background: var(--admin-page-background);
+}
+
+@supports not (scrollbar-gutter: stable) {
+  html { overflow-y: scroll; }
+}
+
+/* Keep the track painted on short Members pages as well as scrolling ones. */
+html.admin-always-scroll { overflow-y: scroll; }
+html.admin-always-scroll::-webkit-scrollbar { background-color: var(--athlex-primary); }
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background-color: var(--athlex-primary); }
+
+::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background-color: var(--athlex-secondary);
+}
+
+::-webkit-scrollbar-thumb:hover { background-color: var(--athlex-accent); }
+
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  .table-container,
+  textarea {
+    scrollbar-width: thin;
+    scrollbar-color: var(--athlex-secondary) var(--athlex-primary);
+  }
+}
 
 body {
   min-height: 100vh;

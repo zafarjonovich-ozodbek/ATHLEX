@@ -19,3 +19,74 @@
   object-fit: cover;
   object-position: center;
 }
+
+.admin-home-guest { --guest-navbar-height: 82px; }
+
+.admin-home-guest .admin-navbar { min-height: var(--guest-navbar-height); }
+
+.admin-home-guest .landing-hero {
+  display: grid;
+  align-items: center;
+}
+
+.hero-auth-actions {
+  /* The product edges begin about 3/8 of the way across the uncropped image. */
+  --hero-auth-edge: calc(50vw - max(12.5vw, 22.23vh) - 20px);
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  width: min(320px, calc(var(--hero-auth-edge) - 20px));
+  margin-inline-start: clamp(20px, calc(18vw - 160px), calc(var(--hero-auth-edge) - 320px));
+}
+
+.hero-auth-link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 64px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+.hero-login-link { background: var(--athlex-accent); color: var(--athlex-primary); }
+.hero-login-link:hover { background: var(--accent-hover); }
+.hero-login-link i { position: absolute; inset-inline-end: 16px; font-size: 13px; }
+
+.hero-signup-link {
+  border-color: var(--athlex-surface);
+  background: transparent;
+  color: var(--athlex-background);
+}
+
+.hero-signup-link:hover {
+  border-color: var(--athlex-accent);
+  background: var(--athlex-accent);
+  color: var(--athlex-primary);
+}
+
+.hero-auth-link:focus-visible { outline-color: var(--athlex-background); }
+
+@media (max-width: 760px), (max-aspect-ratio: 6/5) {
+  .admin-home-guest .landing-hero {
+    align-content: start;
+    gap: 24px;
+    padding-block: var(--guest-navbar-height) 24px;
+  }
+
+  .admin-home-guest .hero-visual { position: relative; }
+  .admin-home-guest .hero-visual img { height: auto; }
+
+  .hero-auth-actions {
+    width: min(320px, calc(100% - 40px));
+    margin-inline-start: clamp(20px, 5vw, 70px);
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-home-guest { --guest-navbar-height: 115px; }
+}
