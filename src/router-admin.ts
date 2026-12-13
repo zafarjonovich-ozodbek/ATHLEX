@@ -1,20 +1,42 @@
 import express from "express";
+import { ProductCollection, ProductGender, productCollectionOptions } from "./libs/enums/product.enum";
 import adminController from "./controller/admin.controller";
 import makeUploader from "./libs/utils/uploader";
 import productController from "./controller/product.controller";
 const routerAdmin = express.Router();
+routerAdmin.use((req, res, next) => {
+  res.locals.activeAdminNav = req.path === "/" ? "home" : req.path.split("/")[1].toLowerCase();
+  res.locals.productCollectionOptions = productCollectionOptions;
+  res.locals.gymWearCollection = ProductCollection.CLOTHES;
+  res.locals.productGenderOptions = Object.entries({
+    [ProductGender.MALE]: "Male",
+    [ProductGender.FEMALE]: "Female",
+    [ProductGender.UNISEX]: "Unisex",
+  });
+  next();
+});
 const uploadProductImages = makeUploader("products", { imagesOnly: true }).array(
   "productImages",
   5,
 );
 
+const uploadSignupImage = makeUploader("members", { imagesOnly: true }).single(
+  "memberImage",
+);
+
 /** ADMIN */
 routerAdmin.get("/", adminController.goHome);
-routerAdmin.get("/product/new", adminController.verifyRestaurant, (_req, res) => res.render("product-create", { pageTitle: "Add Product" }));
+routerAdmin.get("/product/new", adminController.verifyRestaurant, productController.getNewProduct);
 
 routerAdmin.get("/signup", adminController.getSignup).post(
   "/signup",
-  makeUploader("members").single("memberImage"), // req.file
+  (req, res, next) => {
+    uploadSignupImage(req, res, (error) => {
+      if (!error) return next();
+
+      res.status(400).render("signup", { uploadError: error.message });
+    });
+  },
   adminController.processSignup,
 );
 
@@ -45,6 +67,7 @@ routerAdmin.post(
       return res.status(400).render("product-create", {
         pageTitle: "Add Product",
         uploadError,
+        formValues: req.body,
       });
     });
   },

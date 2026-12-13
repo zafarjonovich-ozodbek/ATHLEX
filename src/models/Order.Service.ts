@@ -67,6 +67,69 @@ class OrderService {
     const orderItemsState = await Promise.all(promisedList);
     console.log("orderItemsState:", orderItemsState);
   }
+
+  public async getMyOrders(
+    member: Member, // 1-kimning order
+    inquiry: OrderInquiry, //2-order qaysi formatda?
+  ): Promise<Order[]> {
+    const memberId = shapeIntoMongooseObjectId(member._id);
+    const matches = { memberId: memberId, orderStatus: inquiry.orderStatus }; // tegishli userning tegishli order'lari
+
+    const result = await this.orderModel
+      .aggregate([
+        { $match: matches },
+        { $sort: { updatedAt: -1 } }, // eng oxirgi yangilanganlardan => ....(oxirgi order => oldingi order)
+        { $skip: (inquiry.page - 1) * inquiry.limit },
+        { $limit: inquiry.limit },
+        {
+          $lookup: {
+            from: "orderItems", // ulamoqchi bolgan collection
+            localField: "_id", // hozirgi collection’dagi maydon
+            foreignField: "orderId", // boshqa collection’dagi mos maydon
+            as: "orderItems", // topilgan ma’lumot saqlanadigan maydon
+          },
+        },
+        {
+          $lookup: {
+            from: "products",
+            localField: "orderItems.productId",
+            foreignField: "_id",
+            as: "productData",
+          },
+        },
+      ])
+      .exec();
+    if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+    return result as Order[];
+  }
+
+  public async updateOrder(
+    member: Member,
+    input: OrderUpdateInput,
+  ): Promise<Order> {
+    const memberId = shapeIntoMongooseObjectId(member._id),
+      orderId = shapeIntoMongooseObjectId(input.orderId),
+      orderStatus = input.orderStatus;
+
+    const result = await this.orderModel
+      .findOneAndUpdate(
+        { memberId: memberId, _id: orderId }, // 1-"kim", 2-"qaysi" order
+        { orderStatus: orderStatus }, // "nima"ni o'zgartiryapti
+        { new: true },
+      )
+      .exec();
+
+    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+
+    /** orderStatus: PAUSE => orderStatus: PROCESS, +1 point */
+    // if (orderStatus === OrderStatus.PROCESS) {
+    //   await this.memberService.addUserPoint(member, 1); //1 - user, 2 - point +1
+    // }
+
+    // @ts-ignore
+    return result;
+  }
 }
 
 export default OrderService;

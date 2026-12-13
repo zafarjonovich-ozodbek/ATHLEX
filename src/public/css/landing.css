@@ -1,9 +1,7 @@
 :root {
-  color-scheme: dark;
   --landing-bg: #08090d;
   --landing-text: #f6f5f8;
   --landing-line: rgb(255 255 255 / 14%);
-  --landing-purple: #8e79cf;
 }
 
 * {
@@ -11,6 +9,7 @@
 }
 
 html {
+  color-scheme: dark;
   min-height: 100%;
   background: var(--landing-bg);
 }
@@ -168,17 +167,6 @@ body.landing-page {
   }
 }
 
-@media (max-width: 1050px) {
-  body.admin-home .landing-nav {
-    grid-template-columns: 1fr auto 1fr;
-    gap: 0;
-  }
-
-  body.admin-home .landing-links {
-    justify-content: center;
-  }
-}
-
 @media (max-width: 680px) {
   .landing-nav {
     display: flex;
@@ -226,33 +214,6 @@ body.landing-page {
   .landing-hero {
     min-height: 100vh;
     align-items: flex-start;
-  }
-}
-
-@media (max-width: 680px) {
-  body.admin-home .landing-nav {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    grid-template-rows: auto auto;
-    justify-content: initial;
-  }
-
-  body.admin-home .landing-brand {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  body.admin-home .landing-links {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: center;
-    order: 0;
-  }
-
-  body.admin-home .landing-contact {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: end;
   }
 }
 

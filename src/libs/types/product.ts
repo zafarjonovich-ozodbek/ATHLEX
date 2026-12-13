@@ -1,7 +1,8 @@
 import { Types } from "mongoose";
 import {
   ProductCollection,
-  ProductSize,
+  ProductGender,
+  ProductMeasurement,
   ProductStatus,
 } from "../enums/product.enum";
 
@@ -10,11 +11,11 @@ export interface Product {
   _id: Types.ObjectId;
   productStatus: ProductStatus;
   productCollection: ProductCollection;
+  productGender?: ProductGender;
   productName: string;
   productPrice: number;
   productLeftCount: number;
-  productSize: ProductSize;
-  //   productVolume: number;
+  productSize?: ProductMeasurement | "SMALL" | "NORMAL" | "LARGE";
   productDesc?: string;
   productImages: string[];
   productViews: number;
@@ -28,6 +29,7 @@ export interface ProductInquiry {
   page: number;
   limit: number;
   productCollection?: ProductCollection;
+  productGender?: ProductGender;
   search?: string;
 }
 
@@ -35,11 +37,11 @@ export interface ProductInquiry {
 export interface ProductInput {
   productStatus?: ProductStatus;
   productCollection: ProductCollection;
+  productGender?: ProductGender;
   productName: string;
   productPrice: number;
   productLeftCount: number;
-  productSize?: number;
-  //   productVolume?: number;
+  productSize: ProductMeasurement;
   productDesc?: string;
   productImages: string[];
   productViews?: number;
@@ -50,11 +52,11 @@ export interface ProductUpdateInput {
   _id: Types.ObjectId;
   productStatus?: ProductStatus;
   productCollection?: ProductCollection;
+  productGender?: ProductGender;
   productName?: string;
   productPrice?: number;
   productLeftCount?: number;
-  productSize?: number;
-  //   productVolume?: number;
+  productSize?: ProductMeasurement;
   productDesc?: string;
   productImages?: string[];
   productViews?: number;

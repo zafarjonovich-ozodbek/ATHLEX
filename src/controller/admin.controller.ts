@@ -75,7 +75,7 @@ adminController.processLogin = async (req: AdminRequest, res: Response) => {
 
     req.session.member = result;
     req.session.save(function () {
-      res.redirect("/admin/product/all");
+      res.redirect("/admin/");
     });
   } catch (err) {
     console.log("Error, processLogin:", err);
@@ -88,15 +88,17 @@ adminController.processLogin = async (req: AdminRequest, res: Response) => {
 };
 
 adminController.logout = async (req: AdminRequest, res: Response) => {
-  try {
-    console.log("logout");
-    req.session.destroy(function () {
-      res.redirect("/admin");
-    });
-  } catch (err) {
-    console.log("Error, logout:", err);
-    res.redirect("/admin");
-  }
+  const wantsJson = req.get("Accept") === "application/json";
+  req.session.destroy((err) => {
+    if (err) {
+      console.log("Error, logout:", err);
+      if (wantsJson) return res.status(500).json(Errors.standart);
+      return res.status(500).send(Message.SOMETHING_WENT_WRONG);
+    }
+
+    if (wantsJson) return res.status(200).json({ logout: true });
+    return res.redirect("/admin");
+  });
 };
 
 adminController.getUsers = async (req: Request, res: Response) => {

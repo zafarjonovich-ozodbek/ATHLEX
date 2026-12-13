@@ -7,12 +7,18 @@ export enum HttpCode {
   UNAUTHORIZED = 401,
   FORBIDDEN = 403,
   NOT_FOUND = 404,
+  CONFLICT = 409,
   INTERNAL_SERVER_ERROR = 500,
 }
 
 export enum Message {
   SOMETHING_WENT_WRONG = "Something went wrong!",
   NO_DATA_FOUND = "No data is found!",
+  PRODUCT_IMAGE_REQUIRED = "Select at least one image before creating the product.",
+  INVALID_PRODUCT_GENDER = "Select Male, Female, or Unisex for Gym Wear.",
+  INVALID_PRODUCT_SIZE = "Select a valid size or weight for this collection.",
+  INVALID_PRODUCT_DETAILS = "Check the product details and try again.",
+  DUPLICATE_PRODUCT = "A product with this name and size or weight already exists.",
   CREATE_FAILED = "Create is failed!",
   UPDATE_FAILED = "update is failed!",
 

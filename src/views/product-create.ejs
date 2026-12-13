@@ -1,13 +1,5 @@
 <%- include('./includes/header', { pageTitle: 'Add product', pageCss: 'product-create' }) %>
-<header class="admin-navbar">
-  <a class="sidebar-brand" href="/admin">ATHLEX</a>
-  <nav class="admin-nav-links" aria-label="Admin navigation">
-    <a class="nav-link is-active" href="/admin">Home</a>
-    <a class="nav-link" href="/admin/user/all">Members</a>
-    <a class="nav-link" href="/admin/product/all">Products</a>
-    <a class="nav-link" href="/admin/logout">Logout</a>
-  </nav>
-</header>
+<%- include('./includes/admin-navbar', { showAdminLinks: true, showHomeDetails: false }) %>
 <main class="main-content">
   <section class="page-content">
     <div class="page-heading product-create-heading"><div><span class="eyebrow">INVENTORY</span><h2>Add new product</h2><p>Add an item to the Athlex store.</p></div><a class="quiet-link" href="/admin/product/all">← Back to products</a></div>
@@ -15,13 +7,38 @@
       <% if (typeof uploadError !== 'undefined' && uploadError) { %>
         <p class="product-image-error" role="alert"><%= uploadError %></p>
       <% } %>
+      <% const values = typeof formValues === 'undefined' ? {} : formValues;
+         const collectionEntries = Object.entries(productCollectionOptions);
+         const currentCollection = collectionEntries.find(([key]) => key === values.productCollection) || collectionEntries[0];
+         const currentOptions = currentCollection[1]; %>
       <div class="form-grid">
-        <label class="form-group wide">Product name<input name="productName" required placeholder="e.g. Athlex training tee"></label>
-        <label class="form-group">Collection<select name="productCollection" required><option value="CLOTHES">Clothing</option><option value="SUPPLEMENT">Supplement</option><option value="EQUIPMENT">Equipment</option><option value="OTHER">Other</option></select></label>
-        <label class="form-group">Size<select name="productSize"><option value="SMALL">Small</option><option value="NORMAL" selected>Regular</option><option value="LARGE">Large</option></select></label>
-        <label class="form-group">Price<input type="number" name="productPrice" min="0" step="0.01" required placeholder="0.00"></label>
-        <label class="form-group">Stock quantity<input type="number" name="productLeftCount" min="0" required placeholder="0"></label>
-        <label class="form-group wide">Description<textarea name="productDesc" rows="4" placeholder="Product details"></textarea></label>
+        <label class="form-group wide">Product name<input name="productName" value="<%= values.productName %>" required placeholder="e.g. Athlex training tee"></label>
+        <label class="form-group">Collection
+          <select id="product-collection" data-gym-wear="<%= gymWearCollection %>" name="productCollection" data-options="<%= JSON.stringify(productCollectionOptions) %>" required>
+            <% collectionEntries.forEach(([collection, options]) => { %>
+              <option value="<%= collection %>" <%= collection === currentCollection[0] ? 'selected' : '' %>><%= options.label %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="form-group"><span id="product-size-label"><%= currentOptions.fieldLabel %></span>
+          <select id="product-size" name="productSize" required>
+            <option value="" disabled <%= !currentOptions.values.includes(values.productSize) ? 'selected' : '' %>>Select <%= currentOptions.fieldLabel.toLowerCase() %></option>
+            <% currentOptions.values.forEach((size) => { %>
+              <option value="<%= size %>" <%= size === values.productSize ? 'selected' : '' %>><%= size %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="form-group" id="product-gender-field" <%= currentCollection[0] !== gymWearCollection ? 'hidden' : '' %>>Product Gender
+          <select id="product-gender" name="productGender" <%= currentCollection[0] === gymWearCollection ? 'required' : 'disabled' %>>
+            <option value="" disabled <%= productGenderOptions.some(([value]) => value === values.productGender) ? '' : 'selected' %>>Select a gender</option>
+            <% productGenderOptions.forEach(([value, label]) => { %>
+              <option value="<%= value %>" <%= value === values.productGender ? 'selected' : '' %>><%= label %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="form-group">Price<input type="number" name="productPrice" value="<%= values.productPrice %>" min="0" step="0.01" required placeholder="0.00"></label>
+        <label class="form-group">Stock quantity<input type="number" name="productLeftCount" value="<%= values.productLeftCount %>" min="0" required placeholder="0"></label>
+        <label class="form-group wide">Description<textarea name="productDesc" rows="4" placeholder="Product details"><%= values.productDesc %></textarea></label>
         <label class="form-group wide product-image-upload">Product images
           <input id="product-images" type="file" name="productImages" accept="image/*" multiple required>
           <small>Select 1–5 images. <span id="product-image-count" aria-live="polite">0/5</span></small>
@@ -35,6 +52,26 @@
 </main>
 <script>
   (() => {
+    const collection = document.getElementById('product-collection');
+    const size = document.getElementById('product-size');
+    const genderField = document.getElementById('product-gender-field');
+    const gender = document.getElementById('product-gender');
+    const sizeLabel = document.getElementById('product-size-label');
+    const collectionOptions = JSON.parse(collection.dataset.options);
+    collection.addEventListener('change', () => {
+      const { fieldLabel, values } = collectionOptions[collection.value];
+      sizeLabel.textContent = fieldLabel;
+      const placeholder = new Option(`Select ${fieldLabel.toLowerCase()}`, '');
+      placeholder.disabled = true;
+      size.replaceChildren(placeholder, ...values.map((value) => new Option(value, value)));
+      size.value = '';
+      const gymWear = collection.value === collection.dataset.gymWear;
+      gender.value = '';
+      genderField.hidden = !gymWear;
+      gender.disabled = !gymWear;
+      gender.required = gymWear;
+    });
+
     const input = document.getElementById('product-images');
     const count = document.getElementById('product-image-count');
     const error = document.getElementById('product-image-error');
@@ -119,4 +156,4 @@
     });
   })();
 </script>
-<%- include('./includes/footer') %>
+<%- include('./includes/footer', { adminLogout: true }) %>

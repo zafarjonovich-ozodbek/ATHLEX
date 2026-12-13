@@ -1,6 +1,6 @@
-import { Types } from "mongoose";
+import { Error as MongooseError, Types } from "mongoose";
 import { shapeIntoMongooseObjectId } from "../libs/config";
-import { ProductStatus } from "../libs/enums/product.enum";
+import { isProductGender, isProductMeasurementValid, ProductCollection, ProductStatus } from "../libs/enums/product.enum";
 import { ViewGroup } from "../libs/enums/view.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
@@ -29,14 +29,16 @@ class ProductService {
 
     if (inquiry.productCollection)
       match.productCollection = inquiry.productCollection;
+    if (inquiry.productCollection === ProductCollection.CLOTHES && isProductGender(inquiry.productGender))
+      match.productGender = inquiry.productGender;
     if (inquiry.search) {
       match.productName = { $regex: new RegExp(inquiry.search, "i") }; // "i" - FLEG
     }
 
     const sort: T =
       inquiry.order === "productPrice" // "dynamic key"ni xosil qilyapmiz
-        ? { [inquiry.order]: 1 }
-        : { [inquiry.order]: -1 }; // asending/desending
+        ? { [inquiry.order]: 1, _id: 1 }
+        : { [inquiry.order]: -1, _id: -1 }; // asending/desending
 
     const result = await this.productModel
       .aggregate([
@@ -94,19 +96,37 @@ class ProductService {
 
   /** SSR */
   public async getAllProducts(): Promise<Product[]> {
-    const result = await this.productModel.find().exec();
+    const result = await this.productModel.find().sort({ createdAt: -1, _id: -1 }).exec();
     if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
 
     return result as Product[];
   }
 
   public async createNewProduct(input: ProductInput): Promise<Product> {
+    if (!isProductMeasurementValid(input.productCollection, input.productSize)) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_SIZE);
+    }
+
+    const { productGender, ...product } = input;
+    if (product.productCollection === ProductCollection.CLOTHES && !isProductGender(productGender)) {
+      throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_GENDER);
+    }
+
     try {
-      return (await this.productModel.create(input)) as Product;
-      // return result;
+      return (await this.productModel.create(
+        product.productCollection === ProductCollection.CLOTHES
+          ? { ...product, productGender }
+          : product,
+      )) as Product;
     } catch (err) {
       console.error("Error, model: createNewProduct:", err);
-      throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+      if (err instanceof MongooseError.ValidationError) {
+        throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_DETAILS);
+      }
+      if (typeof err === "object" && err !== null && "code" in err && err.code === 11000) {
+        throw new Errors(HttpCode.CONFLICT, Message.DUPLICATE_PRODUCT);
+      }
+      throw err;
     }
   }
 
@@ -114,12 +134,79 @@ class ProductService {
     id: string,
     input: ProductUpdateInput,
   ): Promise<Product> {
-    id = shapeIntoMongooseObjectId(id);
-    const result = await this.productModel
-      .findOneAndUpdate({ _id: id }, input, { new: true })
-      .exec();
+    const productId = shapeIntoMongooseObjectId(id);
+    const fields = [
+      "productCollection", "productSize", "productGender", "productStatus", "productName",
+      "productPrice", "productLeftCount", "productDesc", "productImages", "productViews",
+    ] as const;
+    const changes = Object.fromEntries(
+      fields.filter((field) => Object.prototype.hasOwnProperty.call(input, field)).map((field) => [field, input[field]]),
+    );
+    const changesCollection = "productCollection" in changes;
+    const changesMeasurement = changesCollection || "productSize" in changes;
+    const changesGender = "productGender" in changes;
+    const checksCurrent = changesMeasurement || changesGender;
+    const filter: T = { _id: productId };
+    let unsetGender = false;
 
-    if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+    if (checksCurrent) {
+      const current = await this.productModel
+        .findById(productId)
+        .select("productCollection productSize productGender")
+        .lean()
+        .exec();
+      if (!current) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+      const collection = changesCollection ? changes.productCollection : current.productCollection;
+      if (changesMeasurement) {
+        const size = "productSize" in changes ? changes.productSize : current.productSize;
+        if (!isProductMeasurementValid(collection, size)) {
+          throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_SIZE);
+        }
+        changes.productCollection = collection;
+        changes.productSize = size;
+      }
+
+      if (collection === ProductCollection.CLOTHES) {
+        const enteringGymWear = current.productCollection !== ProductCollection.CLOTHES;
+        if ((enteringGymWear || changesGender) && !isProductGender(changes.productGender)) {
+          throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_GENDER);
+        }
+      } else if (changesCollection || changesGender) {
+        delete changes.productGender;
+        unsetGender = true;
+      }
+
+      filter.productCollection = current.productCollection ?? null;
+      filter.productSize = current.productSize ?? null;
+      filter.productGender = current.productGender ?? null;
+    }
+
+    const update = unsetGender
+      ? { $set: changes, $unset: { productGender: 1 } }
+      : { $set: changes };
+
+    let result;
+    try {
+      result = await this.productModel
+        .findOneAndUpdate(filter, update, { new: true, runValidators: true })
+        .exec();
+    } catch (err) {
+      if (err instanceof MongooseError.ValidationError || err instanceof MongooseError.CastError) {
+        throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_DETAILS);
+      }
+      if (typeof err === "object" && err !== null && "code" in err && err.code === 11000) {
+        throw new Errors(HttpCode.CONFLICT, Message.DUPLICATE_PRODUCT);
+      }
+      throw err;
+    }
+
+    if (!result) {
+      throw new Errors(
+        checksCurrent ? HttpCode.CONFLICT : HttpCode.NOT_FOUND,
+        Message.UPDATE_FAILED,
+      );
+    }
 
     return result as Product;
   }

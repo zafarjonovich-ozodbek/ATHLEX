@@ -1,9 +1,10 @@
 import mongoose, { Schema } from "mongoose"; // "Schema class"ni chaqirib oldik
 import {
   ProductCollection,
-  ProductSize,
+  ProductGender,
+  isProductMeasurementValid,
   ProductStatus,
-  //   ProductVolume,
+  productCollectionOptions,
 } from "../libs/enums/product.enum";
 
 const productSchema = new Schema(
@@ -18,6 +19,14 @@ const productSchema = new Schema(
       type: String,
       enum: ProductCollection,
       required: true,
+    },
+
+    productGender: {
+      type: String,
+      enum: Object.values(ProductGender),
+      required(this: { productCollection?: string }) {
+        return this.productCollection === ProductCollection.CLOTHES;
+      },
     },
 
     productName: {
@@ -37,15 +46,21 @@ const productSchema = new Schema(
 
     productSize: {
       type: String,
-      enum: ProductSize,
-      default: ProductSize.NORMAL,
+      required: true,
+      enum: [...new Set(Object.values(productCollectionOptions).flatMap(({ values }) => values))],
+      validate: {
+        validator(this: { productCollection?: string } | mongoose.Query<unknown, unknown>, value: string) {
+          if (this instanceof mongoose.Query) {
+            return isProductMeasurementValid(
+              this.get("productCollection") ?? this.getFilter().productCollection,
+              value,
+            );
+          }
+          return isProductMeasurementValid(this.productCollection, value);
+        },
+        message: "Select a valid size or weight for this collection.",
+      },
     },
-
-    // productVolume: {
-    //   type: Number,
-    //   enum: ProductVolume,
-    //   default: ProductVolume.ONE,
-    // },
 
     productDesc: {
       type: String,

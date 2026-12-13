@@ -1,34 +1,15 @@
 <%- include('./includes/header', {
   bodyClass: 'landing-page admin-home',
   pageTitle: 'ATHLEX Fitness Club',
-  pageCss: 'landing'
+  pageCss: 'home'
 }) %>
 
-<header class="landing-nav">
-  <a class="landing-brand" href="/admin" aria-label="ATHLEX home">ATHLEX<span>FITNESS CLUB</span></a>
-
-  <nav class="landing-links" aria-label="Main navigation">
-    <a class="nav-pill is-active" href="/admin">Home</a>
-    <% if (member) { %>
-      <a class="nav-pill" href="/admin/user/all">Members</a>
-      <a class="nav-pill" href="/admin/product/all">Products</a>
-      <a class="nav-pill" href="/admin/logout">Logout</a>
-    <% } else { %>
-      <a class="nav-pill" href="/admin/signup">Signup</a>
-      <a class="nav-pill" href="/admin/login">Login</a>
-    <% } %>
-  </nav>
-
-  <div class="landing-contact">
-    <span class="contact-label">FIND YOUR EDGE</span>
-    <span class="contact-location">SEOUL, SOUTH KOREA</span>
-  </div>
-</header>
+<%- include('./includes/admin-navbar', { showAdminLinks: member, showHomeDetails: true }) %>
 
 <main class="landing-hero">
   <div class="hero-visual" aria-hidden="true">
-    <img src="/img/home-page.jpg" alt="">
+    <img src="/img/home-page.png" alt="">
   </div>
 </main>
 
-<%- include('./includes/footer') %>
+<%- include('./includes/footer', { adminLogout: true }) %>

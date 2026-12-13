@@ -1,13 +1,5 @@
 <%- include('./includes/header', { pageTitle: 'Products', pageCss: 'products' }) %>
-<header class="admin-navbar">
-  <a class="sidebar-brand" href="/admin">ATHLEX</a>
-  <nav class="admin-nav-links" aria-label="Admin navigation">
-    <a class="nav-link" href="/admin">Home</a>
-    <a class="nav-link" href="/admin/user/all">Members</a>
-    <a class="nav-link is-active" href="/admin/product/all">Products</a>
-    <a class="nav-link" href="/admin/logout">Logout</a>
-  </nav>
-</header>
+<%- include('./includes/admin-navbar', { showAdminLinks: true, showHomeDetails: false }) %>
 
 <main class="main-content">
     <section class="page-content">
@@ -32,6 +24,7 @@
                         <th>Product Name</th>
                         <th>Category</th>
                         <th>Size / Weight</th>
+                        <th>Gender</th>
                         <th>Product Price</th>
                         <th>Product Left Count</th>
                         <th>Product Status</th>
@@ -52,8 +45,26 @@
                                 <span><%= product.productName %></span>
                             </div>
                         </td>
-                        <td><%= ({ CLOTHES: 'Clothing', SUPPLEMENT: 'Supplement', EQUIPMENT: 'Equipment', OTHER: 'Other' })[product.productCollection] || product.productCollection %></td>
-                        <td><%= product.productSize %></td>
+                        <td><%= productCollectionOptions[product.productCollection]?.label || product.productCollection %></td>
+                        <td><%= product.productSize || "—" %></td>
+                        <td>
+                            <% if (product.productCollection === gymWearCollection) { %>
+                                <select
+                                    class="product-gender-select"
+                                    aria-label="Gender for <%= product.productName %>"
+                                    data-product-id="<%= product._id %>"
+                                    data-current-value="<%= product.productGender || '' %>"
+                                    onchange="saveProductField(this, 'productGender')"
+                                >
+                                    <option value="" disabled <%= product.productGender ? '' : 'selected' %>>Not set</option>
+                                    <% productGenderOptions.forEach(([value, label]) => { %>
+                                        <option value="<%= value %>" <%= value === product.productGender ? 'selected' : '' %>><%= label %></option>
+                                    <% }) %>
+                                </select>
+                            <% } else { %>
+                                —
+                            <% } %>
+                        </td>
                         <td>$<%= Number(product.productPrice).toFixed(2) %></td>
                         <td><%= product.productLeftCount %></td>
                         <td>
@@ -61,8 +72,8 @@
                                 class="product-status-select"
                                 aria-label="Status for <%= product.productName %>"
                                 data-product-id="<%= product._id %>"
-                                data-current-status="<%= product.productStatus %>"
-                                onchange="saveProductStatus(this)"
+                                data-current-value="<%= product.productStatus %>"
+                                onchange="saveProductField(this, 'productStatus')"
                             >
                                 <option value="PAUSE" <%= product.productStatus === 'PAUSE' ? 'selected' : '' %>>PAUSE</option>
                                 <option value="PROCESS" <%= product.productStatus === 'PROCESS' ? 'selected' : '' %>>PROCESS</option>
@@ -78,34 +89,34 @@
     </section>
 </main>
 <script>
-    async function saveProductStatus(select) {
-        const previousStatus = select.dataset.currentStatus;
-        const nextStatus = select.value;
-        if (nextStatus === previousStatus) return;
+    async function saveProductField(select, field) {
+        const previousValue = select.dataset.currentValue;
+        const nextValue = select.value;
+        if (!nextValue || nextValue === previousValue) return;
 
         select.disabled = true;
         try {
             const response = await fetch(`/admin/product/${select.dataset.productId}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ productStatus: nextStatus })
+                body: JSON.stringify({ [field]: nextValue })
             });
-            if (!response.ok) throw new Error('Product status update failed');
+            if (!response.ok) throw new Error('Product update failed');
 
             const result = await response.json();
-            const savedStatus = result.data.productStatus;
-            if (!['PAUSE', 'PROCESS', 'DELETE'].includes(savedStatus)) {
-                throw new Error('Unexpected product status');
+            const savedValue = result.data[field];
+            if (!Array.from(select.options).some(option => !option.disabled && option.value === savedValue)) {
+                throw new Error('Unexpected product value');
             }
 
-            select.dataset.currentStatus = savedStatus;
-            select.value = savedStatus;
+            select.dataset.currentValue = savedValue;
+            select.value = savedValue;
         } catch (error) {
-            select.value = previousStatus;
-            alert('Could not update the product status. Please try again.');
+            select.value = previousValue;
+            alert('Could not update the product. Please try again.');
         } finally {
             select.disabled = false;
         }
     }
 </script>
-<%- include('./includes/footer') %>
+<%- include('./includes/footer', { adminLogout: true }) %>

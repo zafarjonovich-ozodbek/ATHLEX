@@ -1,13 +1,5 @@
 <%- include('./includes/header', { pageTitle: 'Members', pageCss: 'users' }) %>
-<header class="admin-navbar">
-  <a class="sidebar-brand" href="/admin">ATHLEX</a>
-  <nav class="admin-nav-links" aria-label="Admin navigation">
-    <a class="nav-link" href="/admin">Home</a>
-    <a class="nav-link is-active" href="/admin/user/all">Members</a>
-    <a class="nav-link" href="/admin/product/all">Products</a>
-    <a class="nav-link" href="/admin/logout">Logout</a>
-  </nav>
-</header>
+<%- include('./includes/admin-navbar', { showAdminLinks: true, showHomeDetails: false }) %>
 
 <main class="main-content">
     <section class="page-content">
@@ -115,4 +107,4 @@
         }
     }
 </script>
-<%- include('./includes/footer') %>
+<%- include('./includes/footer', { adminLogout: true }) %>

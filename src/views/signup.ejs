@@ -44,13 +44,17 @@
     </div>
 
     <div class="form-group">
-      <label>Profile image</label>
+      <label for="signup-image">Profile image</label>
       <input
         type="file"
+        id="signup-image"
+        aria-describedby="signup-image-error"
         name="memberImage"
         accept="image/*"
         required
       />
+      <p id="signup-image-error" class="signup-image-error" role="alert"><%= typeof uploadError === 'undefined' ? '' : uploadError %></p>
+      <img id="signup-image-preview" class="signup-image-preview" alt="Selected profile image" hidden>
     </div>
 
     <button type="submit" class="auth-button">Create Account</button>
@@ -65,4 +69,41 @@
 </div>
 
 <p class="copyright">© 2026 ATHLEX FITNESS CLUB</p>
+<script>
+  (() => {
+    const input = document.getElementById('signup-image');
+    const preview = document.getElementById('signup-image-preview');
+    const error = document.getElementById('signup-image-error');
+    let previewUrl;
+
+    function clearPreview() {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = undefined;
+      preview.hidden = true;
+      preview.removeAttribute('src');
+    }
+
+    function rejectImage() {
+      clearPreview();
+      input.value = '';
+      error.textContent = 'Select a valid image file.';
+    }
+
+    input.addEventListener('change', () => {
+      clearPreview();
+      error.textContent = '';
+      const file = input.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        rejectImage();
+        return;
+      }
+      previewUrl = URL.createObjectURL(file);
+      preview.src = previewUrl;
+      preview.hidden = false;
+    });
+
+    preview.addEventListener('error', rejectImage);
+  })();
+</script>
 <%- include('./includes/footer') %>

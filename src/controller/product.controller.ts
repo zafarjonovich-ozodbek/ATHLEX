@@ -1,5 +1,6 @@
-import { Response as ExpressResponse } from "express";
-import { ProductCollection } from "../libs/enums/product.enum";
+import { unlink } from "node:fs/promises";
+import { Request as ExpressRequest, Response as ExpressResponse } from "express";
+import { isProductGender, ProductCollection } from "../libs/enums/product.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import { AdminRequest, ExtendedRequest } from "../libs/types/member";
@@ -11,30 +12,32 @@ const productService = new ProductService();
 const productController: T = {};
 
 /** SPA */
-productController.getProducts = async (req: Request, res: Response) => {
+productController.getProducts = async (req: ExpressRequest, res: ExpressResponse) => {
   try {
-    console.log("getProducts"); //@ts-ignore
-    const { order, page, limit, productCollection, search } = req.query;
+    const { order, page, limit, productCollection, productGender, search } = req.query;
     const inquiry: ProductInquiry = {
-      // "QUERY"dan kelayotkan data typeni "SAVE" qiladi
       order: String(order),
       page: Number(page),
       limit: Number(limit),
     };
-    if (productCollection) {
+
+    if (typeof productCollection === "string") {
       inquiry.productCollection = productCollection as ProductCollection;
     }
-    //@ts-ignore
+
+    if (inquiry.productCollection === ProductCollection.CLOTHES && productGender !== undefined) {
+      if (!isProductGender(productGender)) {
+        throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_GENDER);
+      }
+      inquiry.productGender = productGender;
+    }
+
     if (search) inquiry.search = String(search);
-
-    const result = await productService.getProducts(inquiry); //@ts-ignore
-
+    const result = await productService.getProducts(inquiry);
     res.status(HttpCode.OK).json(result);
   } catch (err) {
-    console.log("Error, getProducts:", err); //@ts-ignore
-    if (err instanceof Errors)
-      //@ts-ignore
-      res.status(err.code).json(err); //@ts-ignore
+    console.log("Error, getProducts:", err);
+    if (err instanceof Errors) res.status(err.code).json(err);
     else res.status(Errors.standart.code).json(Errors.standart);
   }
 };
@@ -59,39 +62,35 @@ productController.getProduct = async (req: ExtendedRequest, res: Response) => {
 
 /** SSR */
 
+productController.getNewProduct = (_req: AdminRequest, res: ExpressResponse) => {
+  res.render("product-create", { pageTitle: "Add Product" });
+};
+
 productController.createNewProduct = async (
   req: AdminRequest,
   res: ExpressResponse,
 ) => {
   try {
-    console.log("createNewProduct");
-    console.log("req.files:", req.files);
-
     if (!req.files?.length) {
-      return res.status(HttpCode.BAD_REQUEST).render("product-create", {
-        pageTitle: "Add Product",
-        uploadError: "Select at least one image before creating the product.",
-      });
+      throw new Errors(HttpCode.BAD_REQUEST, Message.PRODUCT_IMAGE_REQUIRED);
     }
 
-    const data: ProductInput = req.body;
-    data.productImages = req.files.map(
-      (file) => `/uploads/products/${file.filename}`,
-    );
+    const data: ProductInput = {
+      ...req.body,
+      productImages: req.files.map((file) => `/uploads/products/${file.filename}`),
+    };
 
     await productService.createNewProduct(data);
-
-    // @ts-ignore
-    res.send(
-      `<script> alert("Successful creation!"); window.location.replace('/admin/product/all') </script>`,
-    );
+    res.redirect(303, "/admin/product/all");
   } catch (err) {
     console.log("Error, createNewProduct:", err);
-    const message =
-      err instanceof Errors ? err.message : Message.SOMETHING_WENT_WRONG; // @ts-ignore
-    res.send(
-      `<script> alert("${message}"); window.location.replace('/admin/product/all') </script>`,
-    );
+    const error = err instanceof Errors ? err : Errors.standart;
+    await Promise.allSettled((req.files ?? []).map((file) => unlink(file.path)));
+    res.status(error.code).render("product-create", {
+      pageTitle: "Add Product",
+      uploadError: error.message,
+      formValues: req.body,
+    });
   }
 };
 
