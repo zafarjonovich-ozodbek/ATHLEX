@@ -51,11 +51,12 @@
                                 class="member-status-select"
                                 aria-label="Status for <%= user.memberNick %>"
                                 data-member-id="<%= user._id %>"
-                                data-current-status="<%= user.memberStatus === 'ACTIVE' ? 'ACTIVE' : 'BLOCK' %>"
+                                data-current-status="<%= user.memberStatus %>"
                                 onchange="saveMemberStatus(this)"
                             >
                                 <option value="ACTIVE" <%= user.memberStatus === 'ACTIVE' ? 'selected' : '' %>>ACTIVE</option>
-                                <option value="BLOCK" <%= user.memberStatus !== 'ACTIVE' ? 'selected' : '' %>>BLOCK</option>
+                                <option value="BLOCK" <%= user.memberStatus === 'BLOCK' ? 'selected' : '' %>>BLOCK</option>
+                                <option value="DELETE" <%= user.memberStatus === 'DELETE' ? 'selected' : '' %>>DELETE</option>
                             </select>
                         </td>
                     </tr>
@@ -87,18 +88,15 @@
 
             const result = await response.json();
             const savedStatus = result.data.memberStatus;
-            if (savedStatus !== 'ACTIVE' && savedStatus !== 'BLOCK') {
+            if (!['ACTIVE', 'BLOCK', 'DELETE'].includes(savedStatus)) {
                 throw new Error('Unexpected member status');
             }
-            if (savedStatus !== previousStatus) {
-                const activeDelta = savedStatus === 'ACTIVE' ? 1 : -1;
-                document.getElementById('active-members').textContent =
-                    (Number(document.getElementById('active-members').textContent.replaceAll(',', '')) + activeDelta).toLocaleString();
-                document.getElementById('expired-members').textContent =
-                    (Number(document.getElementById('expired-members').textContent.replaceAll(',', '')) - activeDelta).toLocaleString();
-            }
             select.dataset.currentStatus = savedStatus;
-            select.value = savedStatus === 'ACTIVE' ? 'ACTIVE' : 'BLOCK';
+            select.value = savedStatus;
+            const statuses = Array.from(document.querySelectorAll('#member-list .member-status-select'));
+            const countStatus = status => statuses.filter(input => input.dataset.currentStatus === status).length;
+            document.getElementById('active-members').textContent = countStatus('ACTIVE').toLocaleString();
+            document.getElementById('expired-members').textContent = countStatus('BLOCK').toLocaleString();
         } catch (error) {
             select.value = previousStatus;
             alert('Could not update the member status. Please try again.');

@@ -104,12 +104,8 @@ adminController.logout = async (req: AdminRequest, res: Response) => {
 adminController.getUsers = async (req: Request, res: Response) => {
   try {
     console.log("getUsers");
-    const result = await memberService.getUsers();
-    console.log("USERS:", result);
-
-    const users = result.filter(
-      (user) => user.memberStatus !== MemberStatus.DELETE,
-    );
+    const users = await memberService.getUsers();
+    console.log("USERS:", users);
     const activeMembers = users.filter(
       (user) => user.memberStatus === MemberStatus.ACTIVE,
     ).length;
@@ -119,7 +115,7 @@ adminController.getUsers = async (req: Request, res: Response) => {
       memberStats: {
         total: users.length,
         active: activeMembers,
-        expired: users.length - activeMembers,
+        expired: users.filter((user) => user.memberStatus === MemberStatus.BLOCK).length,
       },
     });
   } catch (err) {
